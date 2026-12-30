@@ -1,0 +1,12 @@
+node_modules/
+dist/
+data/
+work/
+outputs/
+backups/
+restored/
+.env
+.env.*
+!.env.example
+*.log
+*.sqlite*
