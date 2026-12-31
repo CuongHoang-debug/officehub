@@ -15,7 +15,7 @@ export function verify(p,h){try{const [s,k]=h.split(':');return timingSafeEqual(
 export const defaults={vehicle_approval_mode:'2_LEVEL',vehicle_buffer_minutes:15,vehicle_require_odo:false,room_max_advance_days:30,room_max_duration_hours:4,task_cross_dept_mode:'MANAGER_ONLY',task_require_review:true,idea_allow_anonymous:true,session_timeout_hours:8};
 export function migrate(){db.exec(`
 CREATE TABLE IF NOT EXISTS departments(id INTEGER PRIMARY KEY,name TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,name TEXT,dept INTEGER REFERENCES departments(id),roles TEXT,password_hash TEXT,active INTEGER DEFAULT 1,must_change INTEGER DEFAULT 1,failures INTEGER DEFAULT 0,locked_until INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,name TEXT,dept INTEGER REFERENCES departments(id),roles TEXT,password_hash TEXT,active INTEGER DEFAULT 1,must_change INTEGER DEFAULT 1,failures INTEGER DEFAULT 0,locked_until INTEGER DEFAULT 0,preferences TEXT DEFAULT '{}');
 CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,user_id INTEGER REFERENCES users(id),expires INTEGER);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY,actor INTEGER,action TEXT,entity TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS drivers(id INTEGER PRIMARY KEY,name TEXT,user_id INTE
 CREATE TABLE IF NOT EXISTS trips(id INTEGER PRIMARY KEY,owner INTEGER,dept INTEGER,purpose TEXT,passengers TEXT,count INTEGER,start TEXT,end TEXT,status TEXT,vehicle INTEGER,driver INTEGER,odo INTEGER);
 CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY,name TEXT);
 CREATE TABLE IF NOT EXISTS ideas(id INTEGER PRIMARY KEY,author INTEGER,dept INTEGER,title TEXT,description TEXT,category INTEGER,anonymous INTEGER DEFAULT 0,status TEXT,feedback TEXT);
-`);for(const [k,v] of Object.entries(defaults))run('INSERT OR IGNORE INTO settings VALUES(?,?)',k,JSON.stringify(v))}
+CREATE TABLE IF NOT EXISTS attachments(id INTEGER PRIMARY KEY,entity_type TEXT NOT NULL,entity_id INTEGER NOT NULL,filename TEXT NOT NULL,mime TEXT,size INTEGER,data BLOB,uploader INTEGER REFERENCES users(id),created TEXT DEFAULT CURRENT_TIMESTAMP);
+`);try{db.exec("ALTER TABLE users ADD COLUMN preferences TEXT DEFAULT '{}'")}catch{}for(const [k,v] of Object.entries(defaults))run('INSERT OR IGNORE INTO settings VALUES(?,?)',k,JSON.stringify(v))}
 export const setting=k=>JSON.parse(get('SELECT value FROM settings WHERE key=?',k)?.value ?? JSON.stringify(defaults[k]));
 export function audit(actor,action,entity=''){run('INSERT INTO audit(actor,action,entity) VALUES(?,?,?)',actor,action,String(entity))}
